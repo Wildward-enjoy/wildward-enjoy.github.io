@@ -1,0 +1,2202 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>赴野 — AI Infra · 全栈开发 · AIGC · AI 游戏</title>
+<meta name="description" content="赴野，C9 计算机在读，大模型推理引擎核心贡献者。专注 AI Infra、全栈开发、AIGC 与 AI 游戏。Building AI products off the beaten path." />
+<meta name="theme-color" content="#0e0c0b" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet" />
+
+<style>
+/* ─────────────────────────────────────────────
+   Tokens — Warm Obsidian / Printmaker's Darkroom
+   ───────────────────────────────────────────── */
+:root {
+  --bg:        #0e0c0b;
+  --bg-soft:   #161311;
+  --surface:   #1e1a17;
+  --text:      #f3ede2;
+  --muted:     #9a9086;
+  --line:      rgba(243, 237, 226, 0.13);
+  --line-soft: rgba(243, 237, 226, 0.07);
+  --accent:    #e5b557;
+  --accent-2:  #c92a35;
+  --ink:       #181412;
+
+  --serif: "Fraunces", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --sans: -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --maxw: 1180px;
+  --pad: clamp(20px, 5vw, 56px);
+  --radius: 16px;
+}
+
+html[data-theme="light"] {
+  --bg:        #f3ede1;
+  --bg-soft:   #ebe3d3;
+  --surface:   #faf6ee;
+  --text:      #181412;
+  --muted:     #665d55;
+  --line:      rgba(24, 20, 18, 0.15);
+  --line-soft: rgba(24, 20, 18, 0.08);
+  --accent:    #9e6310;
+  --accent-2:  #b51f2b;
+  --ink:       #faf6ee;
+}
+
+/* ─────────────────────────────────────────────
+   Base
+   ───────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+  transition: background-color .5s ease, color .5s ease;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: .035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+
+a { color: inherit; }
+
+::selection { background: var(--accent); color: var(--ink); }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--maxw);
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 200;
+  background: var(--accent);
+  color: var(--ink);
+  padding: 10px 16px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  transition: top .2s;
+}
+.skip:focus { top: 12px; }
+
+/* ─────────────────────────────────────────────
+   Nav
+   ───────────────────────────────────────────── */
+.progress {
+  position: fixed;
+  inset: 0 auto auto 0;
+  height: 2px;
+  width: 0%;
+  background: var(--accent);
+  opacity: .85;
+  z-index: 80;
+  transition: width .08s linear;
+}
+
+.site-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 70;
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  border-bottom: 1px solid transparent;
+  transition: border-color .3s ease, background-color .5s ease;
+}
+.site-nav.scrolled { border-bottom-color: var(--line-soft); }
+
+/* 未滚动时导航压在红底 hero 上：顶部浅暗渐变护底 + 白字，确保深浅主题下都清晰 */
+.site-nav:not(.scrolled) {
+  background: linear-gradient(180deg, rgba(35, 5, 8, 0.36), transparent);
+  border-bottom-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.site-nav:not(.scrolled) .brand,
+.site-nav:not(.scrolled) .nav-links a,
+.site-nav:not(.scrolled) .icon-btn { color: rgba(255, 255, 255, .94); }
+.site-nav:not(.scrolled) .brand em { color: #f6cd74; }
+.site-nav:not(.scrolled) .nav-links a::after { background: #fff; }
+.site-nav:not(.scrolled) .nav-links a:hover,
+.site-nav:not(.scrolled) .brand:hover,
+.site-nav:not(.scrolled) .icon-btn:hover { color: #fff; }
+.site-nav:not(.scrolled) .icon-btn { border-color: rgba(255, 255, 255, .42); }
+.site-nav:not(.scrolled) .icon-btn:hover { border-color: #fff; }
+
+.nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: 66px;
+}
+
+.brand {
+  font-family: var(--serif);
+  font-size: 20px;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.nav-links { display: flex; gap: clamp(16px, 2.4vw, 30px); }
+.nav-links a {
+  position: relative;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14.5px;
+  transition: color .2s ease;
+}
+.nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .45s cubic-bezier(.2, 1.35, .4, 1);
+}
+.nav-links a:hover { color: var(--text); }
+.nav-links a:hover::after { transform: scaleX(1); }
+
+.nav-tools { display: flex; align-items: center; gap: 8px; }
+
+.icon-btn {
+  height: 34px;
+  min-width: 34px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 12px/1 var(--mono);
+  cursor: pointer;
+  transition: color .2s ease, border-color .2s ease, background-color .2s ease;
+}
+.icon-btn:hover { color: var(--text); border-color: var(--muted); }
+.icon-btn svg { width: 15px; height: 15px; }
+
+.menu-btn { display: none; font-family: var(--sans); font-size: 13px; }
+
+/* ─────────────────────────────────────────────
+   Hero
+   ───────────────────────────────────────────── */
+.hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding-top: calc(66px + clamp(20px, 4vh, 52px));
+  padding-bottom: clamp(48px, 6vh, 72px);
+  background: #a82026;
+  overflow: hidden;
+  --scrub-pos: 0.5;
+}
+
+.hero-video {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 74% 50%;
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(16px, 3vw, 44px);
+  align-items: center;
+}
+
+.hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(22px, 3vw, 34px);
+}
+
+.hero-name {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-optical-sizing: auto;
+  font-size: clamp(4.4rem, 11vw, 9.2rem);
+  line-height: 1.04;
+  letter-spacing: 0.04em;
+}
+
+.hero-name em { font-style: italic; }
+
+.hero-name .line { display: block; overflow: hidden; padding-block: .08em; }
+.hero-name .line > span {
+  display: block;
+  transform: translateY(110%);
+  animation: rise 1.15s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+.hero-name .line:nth-child(1) > span { animation-delay: .06s; }
+
+.hero-motto {
+  margin: 0 0 12px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(1rem, 1.35vw, 1.2rem);
+  line-height: 1.45;
+  color: rgba(255, 255, 255, .92);
+}
+
+@keyframes rise { to { transform: translateY(0); } }
+
+.hero .hero-name,
+.hero .hero-name .line > span { color: #fff; }
+.hero .hero-en { color: rgba(255, 255, 255, .88); }
+.hero .hero-sub { color: rgba(255, 255, 255, .84); }
+.hero .hero-sub strong { color: #fff; }
+.hero .avail { color: rgba(255, 255, 255, .76); }
+.hero .link-quiet { color: rgba(255, 255, 255, .9); border-color: rgba(255, 255, 255, .42); }
+.hero .link-quiet:hover { color: #fff; border-color: #fff; }
+.hero .btn {
+  background: #f7f1e6;
+  color: #181412;
+  border-color: transparent;
+}
+.hero .btn:hover { background: #ffffff; }
+
+.hero-right {
+  max-width: 430px;
+  opacity: 0;
+  animation: fadeUp .9s cubic-bezier(.2, .7, .2, 1) .5s forwards;
+}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+.hero-en {
+  margin: 0 0 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .08em;
+  color: var(--muted);
+}
+
+.hero-scrub {
+  position: absolute;
+  right: var(--pad);
+  bottom: clamp(18px, 3vh, 28px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.scrub-track {
+  position: relative;
+  width: 112px;
+  height: 1px;
+  background: rgba(255, 255, 255, .36);
+}
+.scrub-dot {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  background: #f7f1e6;
+  box-shadow: 0 0 0 2px rgba(24, 20, 18, .22);
+  transform: translate3d(calc(var(--scrub-pos) * 112px), -50%, 0);
+  will-change: transform;
+}
+.scrub-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .05em;
+  color: rgba(255, 255, 255, .74);
+  text-shadow: 0 1px 8px rgba(35, 5, 8, .5);
+}
+.hero-sub {
+  margin: 0 0 26px;
+  font-size: clamp(1rem, 1.25vw, 1.08rem);
+  line-height: 1.68;
+  color: var(--muted);
+}
+.hero-sub strong { color: var(--text); font-weight: 500; }
+
+.hero-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .4s cubic-bezier(.2, .8, .2, 1), background-color .25s ease, border-color .25s ease, color .25s ease;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(0); }
+
+.link-quiet {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14.5px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 2px;
+  transition: color .2s ease, border-color .2s ease;
+}
+.link-quiet:hover { color: var(--text); border-color: var(--text); }
+
+.avail {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 24px;
+  font-size: 12.5px;
+  letter-spacing: .01em;
+  color: var(--muted);
+}
+.pulse {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  flex: none;
+}
+.pulse::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid rgba(74, 222, 128, .5);
+  animation: pulse 2.6s ease-out infinite;
+}
+@keyframes pulse {
+  0% { transform: scale(.6); opacity: 1; }
+  70%, 100% { transform: scale(1.9); opacity: 0; }
+}
+
+/* ─────────────────────────────────────────────
+   Sections
+   ───────────────────────────────────────────── */
+section { scroll-margin-top: 88px; }
+
+.sec { padding-block: clamp(64px, 10vh, 118px); }
+
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 28px;
+  flex-wrap: wrap;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  margin-bottom: clamp(30px, 4.5vw, 52px);
+}
+
+.sec-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(1.9rem, 4vw, 3.1rem);
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+}
+
+.sec-lead {
+  margin: 0;
+  max-width: 38ch;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+/* About */
+.about-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(28px, 4.5vw, 64px);
+  align-items: start;
+}
+.about-copy { grid-column: 1 / span 7; }
+.about-statement {
+  margin: 0 0 1.25em;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(1.55rem, 2.7vw, 2.25rem);
+  line-height: 1.38;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.about-copy p:not(.about-statement) {
+  margin: 0 0 1.15em;
+  max-width: 36em;
+  font-size: clamp(1rem, 1.3vw, 1.1rem);
+  line-height: 1.72;
+  color: var(--muted);
+}
+.about-copy p:last-child { margin-bottom: 0; }
+.about-copy strong { color: var(--text); font-weight: 500; }
+
+.about-ledger {
+  grid-column: 8 / span 5;
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+}
+.about-ledger dl {
+  margin: 0;
+}
+.ledger-row {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 16px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line-soft);
+  align-items: baseline;
+}
+.ledger-row dt {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+.ledger-row dd {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin-top: 28px;
+}
+.socials a {
+  font-size: 14px;
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 2px;
+  transition: color .2s ease, border-color .2s ease;
+}
+.socials a:hover { color: var(--accent); border-color: var(--accent); }
+
+/* Work */
+.work-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(18px, 2.4vw, 28px);
+}
+
+.project {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  transition: border-color .3s ease, transform .45s cubic-bezier(.2, .8, .2, 1), background-color .4s ease;
+}
+.project--featured {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.92fr);
+}
+.project--featured .thumb {
+  height: 100%;
+  min-height: clamp(240px, 28vw, 340px);
+  border-bottom: 0;
+  border-right: 1px solid var(--line-soft);
+}
+.project--half-a { grid-column: 1 / span 6; }
+.project--half-b { grid-column: 7 / span 6; }
+
+.project:hover { border-color: color-mix(in srgb, var(--accent) 46%, var(--line)); }
+.project:focus-visible { outline-offset: 4px; }
+
+.thumb {
+  position: relative;
+  height: clamp(210px, 22vw, 280px);
+  overflow: hidden;
+  border-bottom: 1px solid var(--line-soft);
+  background-color: #100d0c;
+}
+.thumb > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: transform .7s cubic-bezier(.16, 1, .3, 1);
+}
+.project:hover .thumb > svg { transform: scale(1.025); }
+
+.thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(240px circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, .08), transparent 70%);
+  opacity: 0;
+  transition: opacity .4s ease;
+  pointer-events: none;
+}
+.project:hover .thumb::after { opacity: 1; }
+
+.thumb.t-redline { background: #f0133f; }
+.thumb.t-kinetic { background: #07070a; }
+.thumb.t-atelier { background: #0a0a0b; }
+
+.project-body { padding: 20px 22px 24px; display: flex; flex-direction: column; flex: 1; }
+
+.project-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+.project-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.42rem;
+  letter-spacing: -0.02em;
+}
+.project-year {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  flex: none;
+}
+.project-desc {
+  margin: 7px 0 0;
+  font-size: 14.2px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.project-outcome {
+  margin: 16px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.project-outcome::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+}
+.project-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 18px;
+}
+
+.tag {
+  font-size: 11.5px;
+  line-height: 1;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.work-note {
+  margin: 26px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.made-note {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px 40px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.made-note p {
+  margin: 0;
+  max-width: 58ch;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.made-note strong { color: var(--text); font-weight: 500; }
+
+/* Playground */
+.play-grid {
+  display: grid;
+  grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+  gap: clamp(26px, 4vw, 60px);
+  align-items: start;
+}
+
+.play-copy p {
+  margin: 0 0 1em;
+  font-size: 1rem;
+  line-height: 1.68;
+  color: var(--muted);
+}
+.play-copy p:first-child { color: var(--text); font-size: 1.1rem; }
+.play-copy code {
+  font-family: var(--mono);
+  font-size: .86em;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line-soft);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  padding: 14px;
+  transition: background-color .5s ease, border-color .5s ease;
+}
+
+.spring-stage {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background:
+    radial-gradient(70% 90% at 50% 40%, color-mix(in srgb, var(--accent-2) 12%, transparent), transparent 70%),
+    color-mix(in srgb, var(--bg) 55%, transparent);
+  border: 1px solid var(--line-soft);
+}
+#spring {
+  display: block;
+  width: 100%;
+  height: 342px;
+  touch-action: none;
+  cursor: grab;
+}
+#spring.grabbing { cursor: grabbing; }
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  padding: 18px 8px 4px;
+}
+.ctrl-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.ctrl-label b {
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--text);
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--line);
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--bg-soft);
+  box-shadow: 0 0 0 1px var(--accent);
+  transition: transform .15s ease;
+}
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+input[type="range"]::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--bg-soft);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 14px 8px 0;
+}
+.preset-btn {
+  font: 500 11.5px/1 var(--sans);
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: color .2s ease, border-color .2s ease, background-color .2s ease;
+}
+.preset-btn:hover { color: var(--text); border-color: var(--muted); }
+.preset-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 12px 8px 4px;
+  border-top: 1px solid var(--line-soft);
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+.readout b { color: var(--text); font-weight: 500; }
+.readout-actions { display: flex; align-items: center; gap: 8px; }
+
+.mini-btn {
+  font: 500 11.5px/1 var(--mono);
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px 11px;
+  cursor: pointer;
+  transition: color .2s ease, border-color .2s ease, background-color .2s ease;
+}
+.mini-btn:hover { color: var(--text); border-color: var(--muted); }
+.mini-btn--accent {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.mini-btn--accent:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* Contact */
+.contact { padding-block: clamp(72px, 12vh, 140px); }
+
+.contact-inner {
+  border-top: 1px solid var(--line);
+  padding-top: clamp(34px, 5vw, 56px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr);
+  gap: clamp(30px, 5vw, 70px);
+  align-items: end;
+}
+
+.contact h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(2.1rem, 5.4vw, 4.3rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  max-width: 18ch;
+}
+
+.contact-sub {
+  margin: 22px 0 0;
+  max-width: 44ch;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.contact-side { padding-bottom: 6px; }
+.contact-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  background: var(--bg-soft);
+}
+.contact-card .cm-k {
+  display: block;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.contact-card .cm-v {
+  display: block;
+  font-family: var(--mono);
+  font-size: clamp(14px, 1.7vw, 16px);
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.contact-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font: 500 12.5px/1 var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease, color .2s ease;
+}
+.contact-action:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.contact-action--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.contact-action--primary:hover {
+  background: var(--accent);
+  opacity: .92;
+}
+.contact-loc {
+  margin: 16px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* Footer */
+.footer {
+  border-top: 1px solid var(--line);
+  padding-block: 28px 36px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.footer p { margin: 0; }
+.footer .built { max-width: 46ch; }
+
+/* Command palette */
+.palette {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: none;
+  padding: 13vh 20px 20px;
+  justify-content: center;
+  align-items: flex-start;
+}
+.palette.open { display: flex; }
+
+.palette-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 4, 10, .62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.palette.open .palette-backdrop { opacity: 1; }
+
+.palette-box {
+  position: relative;
+  width: min(540px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, .55);
+  transform: translateY(-8px) scale(.985);
+  opacity: 0;
+  transition: transform .25s cubic-bezier(.2, .8, .2, 1), opacity .2s ease;
+}
+.palette.open .palette-box { transform: none; opacity: 1; }
+
+#palette-input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--text);
+  font: 400 15.5px/1 var(--sans);
+  padding: 18px 20px;
+  outline: none;
+}
+#palette-input::placeholder { color: var(--muted); }
+
+.palette-list { max-height: 320px; overflow-y: auto; padding: 6px; }
+
+.p-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font: 400 14px/1.2 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.p-item[aria-selected="true"] {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  color: var(--text);
+}
+.p-item .p-hint {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.p-empty { padding: 18px 14px; font-size: 13px; color: var(--muted); }
+
+/* Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translate(-50%, 14px);
+  z-index: 130;
+  background: var(--text);
+  color: var(--bg);
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s ease, transform .3s cubic-bezier(.2, .8, .2, 1);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Reveals */
+.reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity .55s cubic-bezier(.2, .7, .2, 1), transform .55s cubic-bezier(.2, .7, .2, 1);
+}
+.reveal.in { opacity: 1; transform: none; }
+
+/* ─────────────────────────────────────────────
+   Responsive
+   ───────────────────────────────────────────── */
+@media (max-width: 920px) {
+  .hero-inner { grid-template-columns: 1fr; gap: 22px; align-items: start; }
+  .hero-left { display: contents; }
+  .hero-name { order: 1; font-size: clamp(3.7rem, 16vw, 6.8rem); }
+  .hero-right { order: 3; max-width: 520px; }
+  .about-copy, .about-ledger { grid-column: 1 / -1; }
+  .play-grid { grid-template-columns: 1fr; }
+  .contact-inner { grid-template-columns: 1fr; align-items: start; }
+  .project--featured { grid-template-columns: 1fr; }
+  .project--featured .thumb { min-height: 0; border-right: 0; border-bottom: 1px solid var(--line-soft); }
+  .project--featured, .project--half-a, .project--half-b { grid-column: 1 / -1; }
+  .thumb { height: auto; aspect-ratio: 16 / 9; }
+}
+
+@media (max-width: 720px) {
+  .nav-links { display: none; }
+  .menu-btn { display: inline-flex; }
+  .kbd-only { display: none; }
+  .controls { grid-template-columns: 1fr; gap: 16px; }
+  #spring { height: 290px; }
+  .sec-head { gap: 12px; }
+  .footer { flex-direction: column; gap: 8px; }
+
+  /* 红底视频 hero：标题在上、介绍与按钮在下，中间留给人像大特写 */
+  .hero { min-height: 100svh; padding: 86px 0 56px; align-items: stretch; }
+  .hero-video { object-position: 72% 46%; }
+  .hero-inner {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .hero-name { font-size: clamp(3.6rem, 18vw, 5.2rem); line-height: 1.04; }
+  .hero-right { max-width: 100%; padding-bottom: 12px; }
+  .hero .hero-name, .hero .hero-en, .hero .hero-sub,
+  .hero .avail { text-shadow: 0 0 12px rgba(30, 5, 5, .55); }
+  .hero-scrub { right: var(--pad); bottom: 16px; }
+}
+
+/* ─────────────────────────────────────────────
+   Motion preferences
+   ───────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: .01ms !important;
+  }
+  .hero-name .line > span { transform: none; animation: none; }
+  .hero-right { opacity: 1; animation: none; }
+  .reveal { opacity: 1; transform: none; }
+  .pulse::after { display: none; }
+}
+</style>
+<noscript>
+  <style>
+    .reveal { opacity: 1; transform: none; }
+    .hero-name .line > span { transform: none; animation: none; }
+    .hero-right { opacity: 1; animation: none; }
+    #spring { display: none; }
+  </style>
+</noscript>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e0c0b'/%3E%3Ctext x='32' y='44' font-family='serif' font-size='34' fill='%23e5b557' text-anchor='middle'%3E%E8%B5%B4%3C/text%3E%3C/svg%3E" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="赴野 — AI Infra · 全栈开发 · AIGC · AI 游戏" />
+<meta property="og:description" content="C9 计算机在读，大模型推理引擎核心贡献者。专注 AI Infra、全栈开发、AIGC 与 AI 游戏。" />
+<meta name="twitter:card" content="summary" />
+</head>
+<body>
+
+<a class="skip" href="#main">跳到正文</a>
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<header class="site-nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top">赴野 <em>Wildward</em></a>
+
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#about">关于</a>
+      <a href="#work">作品</a>
+      <a href="#playground">实验室</a>
+      <a href="#contact">联系</a>
+    </nav>
+
+    <div class="nav-tools">
+      <button class="icon-btn kbd-only" id="open-palette" aria-haspopup="dialog" aria-label="打开命令面板">
+        <span>⌘K</span>
+      </button>
+      <button class="icon-btn menu-btn" id="open-menu" aria-haspopup="dialog">菜单</button>
+      <button class="icon-btn" id="theme-btn" aria-label="切换到浅色主题" aria-pressed="false">
+        <svg id="theme-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+          <path d="M13.2 9.6A5.8 5.8 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- Hero -->
+  <section class="hero" id="top">
+    <video class="hero-video" id="char" muted playsinline preload="auto"
+           src="media/hero3/hero.mp4?v=4"
+           aria-hidden="true"></video>
+    <div class="wrap hero-inner">
+      <div class="hero-left">
+        <h1 class="hero-name">
+          <span class="line"><span>赴野</span></span>
+        </h1>
+
+        <div class="hero-right">
+          <p class="hero-motto">Building AI products off the beaten path.</p>
+          <p class="hero-en">AI Infra · 全栈开发 · AIGC · AI 游戏</p>
+          <p class="hero-sub">
+            C9 计算机在读，大模型推理引擎核心贡献者。平时一边抠底层性能，一边把 AI 做成好玩、能直接上手的产品。
+          </p>
+          <div class="hero-actions">
+            <a class="btn" href="#work">看作品</a>
+            <a class="link-quiet" href="#about">关于赴野</a>
+          </div>
+          <p class="avail"><span class="pulse" aria-hidden="true"></span> 黑客松组队 &amp; 有意思的项目随时聊</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-scrub" aria-hidden="true">
+      <div class="scrub-track"><span class="scrub-dot" id="scrub-dot"></span></div>
+      <span class="scrub-label" id="scrub-label">移动鼠标，转动视角</span>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section class="sec" id="about">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <h2>关于</h2>
+        <p class="sec-lead">记录从技术到产品的真实过程。</p>
+      </div>
+
+      <div class="about-grid">
+        <div class="about-copy reveal">
+          <p class="about-statement">
+            从大模型推理引擎到底层算子，再到 AIGC 与 AI 游戏 —— 把硬核技术做成大家愿意点开玩的东西。
+          </p>
+          <p>
+            C9 计算机在读，大模型推理优化方向实习，开源推理引擎核心贡献者。习惯自己打通整条链路：从底层推理加速、后端架构，到前端交互与上线部署。
+          </p>
+          <p>
+            除了 AI Infra 和全栈开发，也一直在做 AIGC 内容工具与 AI 游戏实验。喜欢在黑客松里把脑洞快速跑通，做成能现场上手体验的完整作品。
+          </p>
+          <div class="socials">
+            <a href="https://mp.weixin.qq.com/s/RbSjMs7EbeaAnfnUlX5rEQ" target="_blank" rel="noopener">黑客松专访（商汤小浣熊）</a>
+            <a href="#work">交互作品</a>
+            <a href="#contact">联系赴野</a>
+          </div>
+        </div>
+
+        <aside class="about-ledger reveal" aria-label="档案概览">
+          <dl>
+            <div class="ledger-row">
+              <dt>背景</dt>
+              <dd>C9 计算机在读 · 大模型推理优化实习</dd>
+            </div>
+            <div class="ledger-row">
+              <dt>开源</dt>
+              <dd>推理引擎核心贡献者</dd>
+            </div>
+            <div class="ledger-row">
+              <dt>方向</dt>
+              <dd>AI Infra · FDE 全栈开发 · AIGC · AI 游戏</dd>
+            </div>
+            <div class="ledger-row">
+              <dt>黑客松</dt>
+              <dd>虹桥国际周黑客松 季军（OfferPilot）<br />济客松 最佳趣味奖</dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- Work -->
+  <section class="sec" id="work">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <h2>作品</h2>
+        <p class="sec-lead">三个独立前端交互实验，加这一页本身，全部零框架手写。</p>
+      </div>
+
+      <div class="work-grid">
+        <a class="project project--featured reveal" href="demos/redline.html" target="_blank" rel="noopener" data-tilt>
+          <div class="thumb t-redline">
+            <svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="640" height="360" fill="#f0133f"/>
+              <g fill="none" stroke="#160000" stroke-width="1.3" opacity="0.88">
+                <path d="M40 0 C56 90 18 175 44 260"/>
+                <path d="M68 0 C84 85 48 168 72 260"/>
+                <path d="M96 0 C114 82 78 164 100 260"/>
+                <path d="M124 0 C145 78 106 162 126 260"/>
+                <path d="M152 0 C180 76 132 162 154 260"/>
+                <path d="M180 0 C215 74 156 160 182 260"/>
+                <path d="M208 0 C248 76 180 162 210 260"/>
+                <path d="M236 0 C274 80 206 164 238 260"/>
+                <path d="M264 0 C295 86 234 166 266 260"/>
+                <path d="M292 0 C316 92 266 168 294 260"/>
+                <path d="M320 0 C338 98 296 172 322 260"/>
+                <path d="M348 0 C362 104 328 176 350 260"/>
+                <path d="M376 0 C388 108 358 180 378 260"/>
+                <path d="M404 0 C414 110 388 182 406 260"/>
+                <path d="M432 0 C442 108 416 182 434 260"/>
+                <path d="M460 0 C472 104 446 180 462 260"/>
+                <path d="M488 0 C504 100 474 176 490 260"/>
+                <path d="M516 0 C534 94 502 172 518 260"/>
+                <path d="M544 0 C564 88 532 168 546 260"/>
+                <path d="M572 0 C592 84 560 166 574 260"/>
+                <path d="M600 0 C618 82 588 164 602 260"/>
+              </g>
+              <line x1="0" y1="260" x2="640" y2="260" stroke="#160000" stroke-width="1.5"/>
+              <line x1="0" y1="274" x2="640" y2="274" stroke="#160000" stroke-width="1"/>
+              <text x="24" y="270" font-family="ui-monospace, monospace" font-size="8.5" letter-spacing="2" fill="#160000">16.7 MS / FRAME BUDGET / 0 DEPS</text>
+              <text x="320" y="336" text-anchor="middle" font-family="Impact, 'Arial Narrow Bold', sans-serif" font-size="60" letter-spacing="-1" fill="#160000">FRAME ✦ BUDGET</text>
+            </svg>
+          </div>
+          <div class="project-body">
+            <div class="project-top">
+              <h3 class="project-title">Redline</h3>
+              <span class="project-year">2026</span>
+            </div>
+            <p class="project-desc">高反差红黑网格与每帧现算的 SVG 线幕，围绕「一帧 16.7 毫秒」展开的滚动交互实验。</p>
+            <p class="project-outcome">页面里的帧率、帧耗时与传输体积全部实时采集，不写死数字。</p>
+            <div class="project-foot">
+              <span class="tag">SVG 线幕</span>
+              <span class="tag">滚动驱动</span>
+              <span class="tag">实时帧率</span>
+            </div>
+          </div>
+        </a>
+
+        <a class="project project--half-a reveal" href="demos/kinetic.html" target="_blank" rel="noopener" data-tilt>
+          <div class="thumb t-kinetic">
+            <svg viewBox="0 0 560 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="560" height="300" fill="#07070a"/>
+              <radialGradient id="k-glow" cx="50%" cy="10%" r="70%">
+                <stop offset="0%" stop-color="#d8ff3e" stop-opacity="0.14"/>
+                <stop offset="100%" stop-color="#07070a" stop-opacity="0"/>
+              </radialGradient>
+              <rect width="560" height="300" fill="url(#k-glow)"/>
+              <g fill="#2a2a33">
+                <circle cx="48" cy="48" r="4"/><circle cx="78" cy="48" r="4"/><circle cx="108" cy="48" r="4"/><circle cx="138" cy="48" r="4"/><circle cx="168" cy="48" r="4"/><circle cx="198" cy="48" r="4"/><circle cx="228" cy="48" r="4"/><circle cx="258" cy="48" r="4"/>
+                <circle cx="48" cy="78" r="4"/><circle cx="78" cy="78" r="4"/><circle cx="108" cy="78" r="5" fill="#7c9624"/><circle cx="138" cy="78" r="6" fill="#d8ff3e"/><circle cx="168" cy="78" r="6" fill="#d8ff3e"/><circle cx="198" cy="78" r="5" fill="#7c9624"/><circle cx="228" cy="78" r="4"/><circle cx="258" cy="78" r="4"/>
+                <circle cx="48" cy="108" r="4"/><circle cx="78" cy="108" r="5" fill="#7c9624"/><circle cx="108" cy="108" r="6.5" fill="#d8ff3e"/><circle cx="138" cy="108" r="7.5" fill="#d8ff3e"/><circle cx="168" cy="108" r="7.5" fill="#d8ff3e"/><circle cx="198" cy="108" r="6.5" fill="#d8ff3e"/><circle cx="228" cy="108" r="5" fill="#7c9624"/><circle cx="258" cy="108" r="4"/>
+                <circle cx="48" cy="138" r="4"/><circle cx="78" cy="138" r="4"/><circle cx="108" cy="138" r="5" fill="#7c9624"/><circle cx="138" cy="138" r="6" fill="#d8ff3e"/><circle cx="168" cy="138" r="6" fill="#d8ff3e"/><circle cx="198" cy="138" r="5" fill="#7c9624"/><circle cx="228" cy="138" r="4"/><circle cx="258" cy="138" r="4"/>
+              </g>
+              <g>
+                <rect x="316" y="106" width="24" height="72" rx="4" fill="#d8ff3e" opacity="0.92"/>
+                <rect x="350" y="64" width="24" height="114" rx="4" fill="#f4f4f1" opacity="0.88"/>
+                <rect x="384" y="88" width="24" height="90" rx="4" fill="#ff6b4a" opacity="0.9"/>
+                <rect x="418" y="48" width="24" height="130" rx="4" fill="#f4f4f1" opacity="0.88"/>
+                <rect x="452" y="76" width="24" height="102" rx="4" fill="#d8ff3e" opacity="0.92"/>
+                <rect x="486" y="114" width="24" height="64" rx="4" fill="#ff6b4a" opacity="0.9"/>
+              </g>
+              <text x="48" y="252" font-family="system-ui, sans-serif" font-weight="800" font-size="50" letter-spacing="-2.5" fill="#f4f4f1">MOTION</text>
+              <text x="276" y="252" font-family="system-ui, sans-serif" font-weight="800" font-size="50" letter-spacing="-2.5" fill="#d8ff3e">STUDY</text>
+            </svg>
+          </div>
+          <div class="project-body">
+            <div class="project-top">
+              <h3 class="project-title">Kinetic</h3>
+              <span class="project-year">2026</span>
+            </div>
+            <p class="project-desc">三组节奏动效实验：96 点错位入场、六条独立缓动曲线时间轴、跟随滚速响应的跑马灯。</p>
+            <p class="project-outcome">纯 Web Animations API 实现，零外部动画库。</p>
+            <div class="project-foot">
+              <span class="tag">Web Animations API</span>
+              <span class="tag">零依赖</span>
+              <span class="tag">动效实验</span>
+            </div>
+          </div>
+        </a>
+
+        <a class="project project--half-b reveal" href="demos/atelier.html" target="_blank" rel="noopener" data-tilt>
+          <div class="thumb t-atelier">
+            <svg viewBox="0 0 560 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="560" height="300" fill="#0a0a0b"/>
+              <defs>
+                <radialGradient id="a-warm" cx="26%" cy="32%" r="55%">
+                  <stop offset="0%" stop-color="#c98043" stop-opacity="0.52"/>
+                  <stop offset="100%" stop-color="#0a0a0b" stop-opacity="0"/>
+                </radialGradient>
+                <radialGradient id="a-cool" cx="84%" cy="22%" r="48%">
+                  <stop offset="0%" stop-color="#354b7a" stop-opacity="0.45"/>
+                  <stop offset="100%" stop-color="#0a0a0b" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <rect width="560" height="300" fill="url(#a-warm)"/>
+              <rect width="560" height="300" fill="url(#a-cool)"/>
+              <polygon points="338,44 504,70 472,248 302,220" fill="rgba(245,232,214,0.09)" stroke="rgba(234,230,221,0.18)" stroke-width="1"/>
+              <line x1="42" y1="246" x2="518" y2="246" stroke="rgba(234,230,221,0.18)" stroke-width="1"/>
+              <text x="42" y="60" font-family="ui-monospace, monospace" font-size="10" letter-spacing="2.2" fill="#8e8a82">OSLO · 59.91°N</text>
+              <text x="42" y="152" font-family="Georgia, serif" font-size="48" fill="#eae6dd">Buildings</text>
+              <text x="78" y="202" font-family="Georgia, serif" font-style="italic" font-size="48" fill="#d8a15c">that hold</text>
+              <text x="42" y="276" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.6" fill="#8e8a82">KVIST HOUSE · NORDLYS PAVILION · SAGDALEN</text>
+            </svg>
+          </div>
+          <div class="project-body">
+            <div class="project-top">
+              <h3 class="project-title">Atelier</h3>
+              <span class="project-year">2026</span>
+            </div>
+            <p class="project-desc">虚构建筑事务所的暗色画册站：全幅衬线排版、滚动词序亮起、差值光标与项目档案抽屉。</p>
+            <p class="project-outcome">纯 HTML / CSS 视差与手绘 SVG 建筑剖面图，无滚动库。</p>
+            <div class="project-foot">
+              <span class="tag">纯 HTML / CSS</span>
+              <span class="tag">滚动视差</span>
+              <span class="tag">品牌站</span>
+            </div>
+          </div>
+        </a>
+
+        <div class="made-note reveal">
+          <p>
+            <strong>这一页同样是零依赖单文件手写。</strong>没有框架，没有构建步骤，直接作为静态页托管。
+          </p>
+          <a class="link-quiet" href="#playground">玩一下物理弹簧</a>
+        </div>
+      </div>
+
+      <p class="work-note reveal">黑客松代表作 OfferPilot 获虹桥国际周黑客松季军并入选 <a class="link-quiet" href="https://mp.weixin.qq.com/s/RbSjMs7EbeaAnfnUlX5rEQ" target="_blank" rel="noopener">商汤小浣熊官方报道</a>；另获济客松最佳趣味奖。</p>
+    </div>
+  </section>
+
+  <!-- Playground -->
+  <section class="sec" id="playground">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <h2>实验室</h2>
+        <p class="sec-lead">手写弹簧物理积分器，拖一下试试手感。</p>
+      </div>
+
+      <div class="play-grid">
+        <div class="play-copy reveal">
+          <p>普通缓动曲线只是按时间播放的预设轨迹；弹簧模型会继承拖拽速度，直到能量耗尽才自然停下。</p>
+          <p>拖动小球甩出去，或者切换下方预设点击<code>弹一下</code>，直观感受<code>刚度</code>和<code>阻尼</code>对交互手感的影响。</p>
+          <p>核心是一行物理公式 <code>a = −kx − cv</code>，以 60Hz 步进计算，停稳后自动休眠。</p>
+        </div>
+
+        <div class="panel reveal">
+          <div class="spring-stage">
+            <canvas id="spring" aria-label="可拖动弹簧物理演示画布">一个可拖动、松手弹回中心的小球。</canvas>
+          </div>
+
+          <div class="presets" role="group" aria-label="弹簧手感预设">
+            <button class="preset-btn" type="button" data-k="120" data-c="14" aria-pressed="true">默认</button>
+            <button class="preset-btn" type="button" data-k="240" data-c="18" aria-pressed="false">清脆</button>
+            <button class="preset-btn" type="button" data-k="180" data-c="5" aria-pressed="false">果冻</button>
+            <button class="preset-btn" type="button" data-k="90" data-c="19" aria-pressed="false">丝滑</button>
+          </div>
+
+          <div class="controls">
+            <div>
+              <label class="ctrl-label" for="k">刚度 <b id="k-val">120</b></label>
+              <input id="k" type="range" min="20" max="300" step="1" value="120" />
+            </div>
+            <div>
+              <label class="ctrl-label" for="c">阻尼 <b id="c-val">14</b></label>
+              <input id="c" type="range" min="1" max="40" step="1" value="14" />
+            </div>
+          </div>
+
+          <div class="readout">
+            <span>ζ <b id="zeta">0.64</b> · <b id="zeta-word">欠阻尼</b></span>
+            <div class="readout-actions">
+              <button class="mini-btn mini-btn--accent" id="impulse-spring" type="button">弹一下</button>
+              <button class="mini-btn" id="reset-spring" type="button">重置</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section class="contact" id="contact">
+    <div class="wrap">
+      <div class="contact-inner reveal">
+        <div>
+          <h2>有好玩的点子，或者想一起打黑客松？</h2>
+          <p class="contact-sub">对 AI Infra、全栈产品、AIGC 或 AI 游戏感兴趣，欢迎交流。平时也会在抖音记录从技术到产品的真实过程。</p>
+        </div>
+
+        <div class="contact-side">
+          <div class="contact-card">
+            <span class="cm-k">抖音 · 赴野</span>
+            <span class="cm-v">62759529237</span>
+            <div class="contact-actions">
+              <button class="contact-action contact-action--primary" id="copy-handle" type="button" aria-label="复制抖音号 62759529237">复制抖音号</button>
+              <a class="contact-action" href="https://mp.weixin.qq.com/s/RbSjMs7EbeaAnfnUlX5rEQ" target="_blank" rel="noopener">黑客松专访</a>
+            </div>
+          </div>
+          <p class="contact-loc">北京时间（GMT+8）<br />Building AI products off the beaten path.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer wrap">
+  <p class="built">赴野设计与手写 · 零框架静态展示页</p>
+  <p>Wildward · <span id="year">2026</span></p>
+</footer>
+
+<!-- Command palette -->
+<div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="命令面板">
+  <div class="palette-backdrop" data-close></div>
+  <div class="palette-box">
+    <input id="palette-input" type="text" placeholder="跳到某个板块，或输入命令…" autocomplete="off" spellcheck="false" aria-controls="palette-list" aria-autocomplete="list" />
+    <div class="palette-list" id="palette-list" role="listbox" aria-label="Commands"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const root = document.documentElement;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  /* ── storage that can't throw ─────────────────────────── */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  /* ── theme ────────────────────────────────────────────── */
+  const themeBtn = document.getElementById("theme-btn");
+  const themeIcon = document.getElementById("theme-icon");
+  const sunPath = '<circle cx="8" cy="8" r="3.2"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.05 3.05l1.13 1.13M11.82 11.82l1.13 1.13M12.95 3.05l-1.13 1.13M4.18 11.82l-1.13 1.13"/>';
+  const moonPath = '<path d="M13.2 9.6A5.8 5.8 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z"/>';
+
+  function applyTheme(t, persist) {
+    root.dataset.theme = t;
+    const isLight = t === "light";
+    if (themeBtn) {
+      themeBtn.setAttribute("aria-label", isLight ? "切换到深色主题" : "切换到浅色主题");
+      themeBtn.setAttribute("aria-pressed", String(isLight));
+    }
+    if (themeIcon) themeIcon.innerHTML = isLight ? sunPath : moonPath;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", isLight ? "#f3ede1" : "#0e0c0b");
+    if (persist) store.set("theme", t);
+    window.dispatchEvent(new CustomEvent("themechange"));
+  }
+
+  const savedTheme = store.get("theme");
+  applyTheme(savedTheme || "dark", false);
+
+  if (themeBtn) {
+    themeBtn.addEventListener("click", () => {
+      applyTheme(root.dataset.theme === "light" ? "dark" : "light", true);
+    });
+  }
+
+  /* ── CSS custom property helper ───────────────────────── */
+  const cssVar = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+
+  /* ── nav + progress ───────────────────────────────────── */
+  const nav = document.getElementById("nav");
+  const progress = document.getElementById("progress");
+
+  function onScroll() {
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - window.innerHeight;
+    const pct = max > 0 ? (window.scrollY / max) * 100 : 0;
+    if (progress) progress.style.width = pct.toFixed(2) + "%";
+    if (nav) nav.classList.toggle("scrolled", window.scrollY > 8);
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
+  onScroll();
+
+  /* ── reveals ──────────────────────────────────────────── */
+  const reveals = Array.from(document.querySelectorAll(".reveal"));
+  if ("IntersectionObserver" in window && !reduceMotion.matches) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
+    reveals.forEach((el) => io.observe(el));
+  } else {
+    reveals.forEach((el) => el.classList.add("in"));
+  }
+
+  /* ── card tilt (pointer devices only) ─────────────────── */
+  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  if (finePointer && !reduceMotion.matches) {
+    document.querySelectorAll("[data-tilt]").forEach((card) => {
+      const MAX = 1.6;
+      card.addEventListener("pointermove", (e) => {
+        const r = card.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width;
+        const py = (e.clientY - r.top) / r.height;
+        const ry = (px - 0.5) * MAX * 2;
+        const rx = -(py - 0.5) * MAX * 2;
+        card.style.transform =
+          "perspective(1100px) rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg) translateY(-3px)";
+        card.style.setProperty("--gx", (px * 100).toFixed(1) + "%");
+        card.style.setProperty("--gy", (py * 100).toFixed(1) + "%");
+      });
+      card.addEventListener("pointerleave", () => {
+        card.style.transform = "";
+      });
+    });
+  }
+
+  /* ── spring playground ────────────────────────────────── */
+  function initSpring() {
+    const canvas = document.getElementById("spring");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const kInput = document.getElementById("k");
+    const cInput = document.getElementById("c");
+    const kVal = document.getElementById("k-val");
+    const cVal = document.getElementById("c-val");
+    const zetaEl = document.getElementById("zeta");
+    const zetaWord = document.getElementById("zeta-word");
+    const resetBtn = document.getElementById("reset-spring");
+    const impulseBtn = document.getElementById("impulse-spring");
+    const presetBtns = Array.from(document.querySelectorAll(".preset-btn"));
+
+    let w = 0, h = 0, dpr = 1;
+    let cx = 0, cy = 0;
+    let puck = { x: 0, y: 0, vx: 0, vy: 0 };
+    let dragging = false;
+    let last = { x: 0, y: 0, t: 0 };
+    let trail = [];
+    let raf = 0;
+    let visible = true;
+    let settled = true;
+    let colors = {};
+
+    function readColors() {
+      colors = {
+        accent: cssVar("--accent") || "#e5b557",
+        accent2: cssVar("--accent-2") || "#c92a35",
+        text: cssVar("--text") || "#f3ede2",
+        line: cssVar("--line") || "rgba(243,237,226,.13)"
+      };
+    }
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const oldCx = cx, oldCy = cy;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = rect.width;
+      h = rect.height;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cx = w / 2;
+      cy = h / 2;
+      if ((!puck.x && !puck.y) || settled) {
+        puck.x = cx;
+        puck.y = cy;
+      } else if (oldCx && oldCy) {
+        puck.x += cx - oldCx;
+        puck.y += cy - oldCy;
+      }
+      draw();
+    }
+
+    function syncPresetButtons() {
+      const k = kInput.value;
+      const c = cInput.value;
+      presetBtns.forEach((btn) => {
+        const match = btn.dataset.k === k && btn.dataset.c === c;
+        btn.setAttribute("aria-pressed", String(match));
+      });
+    }
+
+    function updateReadout() {
+      const k = Number(kInput.value);
+      const c = Number(cInput.value);
+      const zeta = c / (2 * Math.sqrt(k));
+      const word = zeta < 0.92 ? "欠阻尼" : zeta > 1.08 ? "过阻尼" : "临界阻尼";
+      if (kVal) kVal.textContent = String(k);
+      if (cVal) cVal.textContent = String(c);
+      if (zetaEl) zetaEl.textContent = zeta.toFixed(2);
+      if (zetaWord) zetaWord.textContent = word;
+      syncPresetButtons();
+    }
+
+    function physics(dt) {
+      const k = Number(kInput.value);
+      const c = Number(cInput.value);
+      const ax = -k * (puck.x - cx) - c * puck.vx;
+      const ay = -k * (puck.y - cy) - c * puck.vy;
+      puck.vx += ax * dt;
+      puck.vy += ay * dt;
+      puck.x += puck.vx * dt;
+      puck.y += puck.vy * dt;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+
+      // dot grid
+      ctx.fillStyle = colors.line;
+      for (let x = 18; x < w; x += 26) {
+        for (let y = 18; y < h; y += 26) {
+          ctx.globalAlpha = 0.55;
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // rest target
+      ctx.strokeStyle = colors.accent2;
+      ctx.globalAlpha = 0.5;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 30, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.moveTo(cx - 4, cy);
+      ctx.lineTo(cx + 4, cy);
+      ctx.moveTo(cx, cy - 4);
+      ctx.lineTo(cx, cy + 4);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // trail
+      for (let i = 0; i < trail.length; i++) {
+        const t = trail[i];
+        const a = (i / trail.length) * 0.38;
+        ctx.globalAlpha = a;
+        ctx.fillStyle = colors.accent;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, 3 + (i / trail.length) * 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // spring tether
+      ctx.strokeStyle = colors.accent2;
+      ctx.globalAlpha = 0.36;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(puck.x, puck.y);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // puck
+      const glow = ctx.createRadialGradient(puck.x, puck.y, 0, puck.x, puck.y, 60);
+      glow.addColorStop(0, colors.accent);
+      glow.addColorStop(1, "transparent");
+      ctx.globalAlpha = 0.18;
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(puck.x, puck.y, 60, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = colors.accent;
+      ctx.beginPath();
+      ctx.arc(puck.x, puck.y, 17, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = colors.line;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(puck.x, puck.y, 17, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    function frame() {
+      if (!visible) { raf = 0; return; }
+
+      if (!dragging) {
+        const steps = 2;
+        const dt = 1 / 60 / steps;
+        for (let i = 0; i < steps; i++) physics(dt);
+
+        if (Math.abs(puck.x - cx) < 0.4 && Math.abs(puck.y - cy) < 0.4 &&
+            Math.abs(puck.vx) < 0.4 && Math.abs(puck.vy) < 0.4) {
+          puck.x = cx; puck.y = cy; puck.vx = 0; puck.vy = 0;
+          settled = true;
+        } else {
+          settled = false;
+        }
+      } else {
+        settled = false;
+      }
+
+      if (dragging || Math.abs(puck.vx) > 2 || Math.abs(puck.vy) > 2) {
+        trail.push({ x: puck.x, y: puck.y });
+        if (trail.length > 22) trail.shift();
+      } else if (trail.length) {
+        trail.shift();
+      }
+
+      draw();
+      if (!dragging && settled && trail.length === 0) {
+        raf = 0;
+        return;
+      }
+      raf = requestAnimationFrame(frame);
+    }
+
+    function start() {
+      if (!raf && visible) raf = requestAnimationFrame(frame);
+    }
+    function stop() {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    }
+
+    function triggerImpulse() {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = Math.min(w, h) * 0.28;
+      puck.x = cx + Math.cos(ang) * dist;
+      puck.y = cy + Math.sin(ang) * dist;
+      puck.vx = -Math.sin(ang) * 420;
+      puck.vy = Math.cos(ang) * 420;
+      settled = false;
+      trail.length = 0;
+      start();
+    }
+
+    function localPoint(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      settled = false;
+      canvas.classList.add("grabbing");
+      canvas.setPointerCapture(e.pointerId);
+      const p = localPoint(e);
+      puck.x = p.x; puck.y = p.y; puck.vx = 0; puck.vy = 0;
+      last = { x: e.clientX, y: e.clientY, t: performance.now() };
+      trail.length = 0;
+      start();
+      e.preventDefault();
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const p = localPoint(e);
+      const now = performance.now();
+      const dt = Math.max(8, now - last.t) / 1000;
+      puck.vx = (e.clientX - last.x) / dt;
+      puck.vy = (e.clientY - last.y) / dt;
+      puck.x = p.x;
+      puck.y = p.y;
+      last = { x: e.clientX, y: e.clientY, t: now };
+    });
+
+    function release(e) {
+      if (!dragging) return;
+      dragging = false;
+      canvas.classList.remove("grabbing");
+      try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+      start();
+    }
+    canvas.addEventListener("pointerup", release);
+    canvas.addEventListener("pointercancel", release);
+
+    if (kInput && cInput) {
+      const onSlider = () => {
+        updateReadout();
+        if (!settled) start();
+      };
+      kInput.addEventListener("input", onSlider);
+      cInput.addEventListener("input", onSlider);
+    }
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        kInput.value = btn.dataset.k;
+        cInput.value = btn.dataset.c;
+        updateReadout();
+        triggerImpulse();
+      });
+    });
+
+    if (impulseBtn) {
+      impulseBtn.addEventListener("click", triggerImpulse);
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        kInput.value = "120";
+        cInput.value = "14";
+        updateReadout();
+        puck.x = cx; puck.y = cy; puck.vx = 0; puck.vy = 0;
+        settled = true;
+        trail.length = 0;
+        stop();
+        draw();
+      });
+    }
+
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(() => { resize(); }).observe(canvas);
+    } else {
+      window.addEventListener("resize", resize);
+    }
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          visible = entry.isIntersecting;
+          if (visible && (!settled || dragging || trail.length)) start();
+          else if (!visible) stop();
+        });
+      }, { threshold: 0 }).observe(canvas);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stop();
+      else if (visible && (!settled || dragging || trail.length)) start();
+    });
+
+    window.addEventListener("themechange", () => { readColors(); draw(); });
+
+    readColors();
+    resize();
+    updateReadout();
+  }
+
+  /* ── command palette ──────────────────────────────────── */
+  const palette = document.getElementById("palette");
+  const paletteInput = document.getElementById("palette-input");
+  const paletteList = document.getElementById("palette-list");
+
+  const commands = [
+    { label: "关于", hint: "板块", run: () => goTo("#about") },
+    { label: "作品", hint: "板块", run: () => goTo("#work") },
+    { label: "实验室", hint: "板块", run: () => goTo("#playground") },
+    { label: "联系", hint: "板块", run: () => goTo("#contact") },
+    { label: "打开 Redline — 16.7ms 性能实验", hint: "作品", run: () => window.open("demos/redline.html", "_blank", "noopener") },
+    { label: "打开 Kinetic — 动效实验", hint: "作品", run: () => window.open("demos/kinetic.html", "_blank", "noopener") },
+    { label: "打开 Atelier — 建筑画册站", hint: "作品", run: () => window.open("demos/atelier.html", "_blank", "noopener") },
+    { label: "查看黑客松专访（商汤小浣熊）", hint: "报道", run: () => window.open("https://mp.weixin.qq.com/s/RbSjMs7EbeaAnfnUlX5rEQ", "_blank", "noopener") },
+    { label: "切换主题", hint: "外观", run: () => themeBtn && themeBtn.click() },
+    { label: "复制抖音号", hint: "操作", run: () => copyHandle() }
+  ];
+
+  let filtered = commands.slice();
+  let activeIndex = 0;
+
+  function goTo(hash) {
+    const el = document.querySelector(hash);
+    if (!el) return;
+    el.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "start" });
+    history.replaceState(null, "", hash);
+  }
+
+  function syncSelection() {
+    if (!paletteList) return;
+    const items = paletteList.querySelectorAll(".p-item");
+    items.forEach((btn, i) => {
+      btn.setAttribute("aria-selected", String(i === activeIndex));
+    });
+  }
+
+  function renderList() {
+    if (!paletteList) return;
+    paletteList.innerHTML = "";
+    if (!filtered.length) {
+      const d = document.createElement("div");
+      d.className = "p-empty";
+      d.textContent = "没有匹配项。";
+      paletteList.appendChild(d);
+      return;
+    }
+    filtered.forEach((cmd, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "p-item";
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", String(i === activeIndex));
+      const span = document.createElement("span");
+      span.textContent = cmd.label;
+      const hint = document.createElement("span");
+      hint.className = "p-hint";
+      hint.textContent = cmd.hint;
+      btn.appendChild(span);
+      btn.appendChild(hint);
+      btn.addEventListener("click", () => { closePalette(); cmd.run(); });
+      btn.addEventListener("pointermove", () => {
+        if (activeIndex !== i) {
+          activeIndex = i;
+          syncSelection();
+        }
+      });
+      paletteList.appendChild(btn);
+    });
+  }
+
+  function openPalette() {
+    if (!palette) return;
+    palette.classList.add("open");
+    paletteInput.value = "";
+    filtered = commands.slice();
+    activeIndex = 0;
+    renderList();
+    setTimeout(() => paletteInput.focus(), 30);
+  }
+
+  function closePalette() {
+    if (!palette) return;
+    palette.classList.remove("open");
+    if (paletteInput) paletteInput.blur();
+  }
+
+  const openBtn = document.getElementById("open-palette");
+  const menuBtn = document.getElementById("open-menu");
+  if (openBtn) openBtn.addEventListener("click", openPalette);
+  if (menuBtn) menuBtn.addEventListener("click", openPalette);
+
+  if (palette) {
+    palette.addEventListener("click", (e) => {
+      if (e.target.hasAttribute("data-close")) closePalette();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const isOpen = palette.classList.contains("open");
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (isOpen) closePalette(); else openPalette();
+        return;
+      }
+      if (!isOpen) return;
+
+      if (e.key === "Escape") { e.preventDefault(); closePalette(); return; }
+
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!filtered.length) return;
+        activeIndex = (activeIndex + (e.key === "ArrowDown" ? 1 : -1) + filtered.length) % filtered.length;
+        syncSelection();
+        const activeBtn = paletteList && paletteList.children[activeIndex];
+        if (activeBtn && activeBtn.scrollIntoView) activeBtn.scrollIntoView({ block: "nearest" });
+        return;
+      }
+
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const cmd = filtered[activeIndex];
+        if (cmd) { closePalette(); cmd.run(); }
+      }
+    });
+
+    if (paletteInput) {
+      paletteInput.addEventListener("input", () => {
+        const q = paletteInput.value.trim().toLowerCase();
+        filtered = commands.filter((c) => c.label.toLowerCase().includes(q) || c.hint.toLowerCase().includes(q));
+        activeIndex = 0;
+        renderList();
+      });
+    }
+  }
+
+  /* ── copy Douyin handle ───────────────────────────────── */
+  const HANDLE = "62759529237";
+  const toast = document.getElementById("toast");
+  let toastTimer = 0;
+
+  function showToast(msg) {
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+  }
+
+  function legacyCopy() {
+    const tmp = document.createElement("textarea");
+    tmp.value = HANDLE;
+    tmp.style.position = "fixed";
+    tmp.style.opacity = "0";
+    document.body.appendChild(tmp);
+    tmp.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(tmp);
+    showToast(ok ? "抖音号已复制" : "请手动复制抖音号：62759529237");
+  }
+
+  function copyHandle() {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(HANDLE)
+        .then(() => showToast("抖音号已复制"))
+        .catch(legacyCopy);
+    } else {
+      legacyCopy();
+    }
+  }
+
+  const copyBtn = document.getElementById("copy-handle");
+  if (copyBtn) copyBtn.addEventListener("click", copyHandle);
+
+  const yearEl = document.getElementById("year");
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+  const scrubLabel = document.getElementById("scrub-label");
+  if (scrubLabel && window.matchMedia("(hover: none)").matches) {
+    scrubLabel.textContent = "左右滑动，转动视角";
+  }
+
+  /* ── boot ─────────────────────────────────────────────── */
+  initSpring();
+
+  reduceMotion.addEventListener && reduceMotion.addEventListener("change", () => {
+    if (reduceMotion.matches) {
+      reveals.forEach((el) => el.classList.add("in"));
+    }
+  });
+})();
+</script>
+
+<script>
+(() => {
+"use strict";
+
+/* ============================================================
+   Hero — 视频擦洗。
+
+   关键不是每帧都写 currentTime，而是 mousemove 累积位移换算成
+   时间，并用 seeking 标志保证同一时刻只有一个 seek 在飞；
+   seeked 追上（差 <0.02s）才解锁。否则解码队列会被灌爆，
+   擦洗反而更卡。红底是视频本身，不做抠图，所以没有穿模。
+   ============================================================ */
+
+const heroEl = document.getElementById('top');
+const video = document.getElementById('char');
+if (!video || !heroEl) return;
+
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SENS = 0.8;                    // 原站同款灵敏度
+
+let lastX = null;
+let want = 0;                        // 期望播放位置（秒）
+let seeking = false;                 // 是否有 seek 在飞
+
+function syncIndicator(d) {
+  if (!d) return;
+  const pct = Math.max(0, Math.min(1, want / d));
+  heroEl.style.setProperty('--scrub-pos', pct.toFixed(4));
+}
+
+function onMove(dx) {
+  const d = video.duration;
+  const w = window.innerWidth;
+  if (!d || !isFinite(d) || !w || !isFinite(dx)) return;
+  want += (dx / w) * SENS * d;
+  want = Math.max(0, Math.min(d, want));
+  syncIndicator(d);
+  // 关键：有 seek 在飞就不再发，等 seeked 回来再说
+  if (!seeking) { seeking = true; video.currentTime = want; }
+}
+
+function onSeeked() {
+  if (Math.abs(video.currentTime - want) > 0.02) video.currentTime = want;
+  else seeking = false;
+}
+
+function init() {
+  video.pause();
+  // 一进来先落在人物正面那帧，别停在黑场/回头帧
+  const d = video.duration;
+  if (d && isFinite(d)) {
+    want = d * 0.5;
+    syncIndicator(d);
+    video.currentTime = want;
+  }
+}
+
+video.addEventListener('seeked', onSeeked);
+if (video.readyState >= 1) init();
+else video.addEventListener('loadedmetadata', init, { once: true });
+
+if (!reduced) {
+  window.addEventListener('mousemove', (e) => {
+    if (lastX === null) { lastX = e.clientX; return; }
+    const dx = e.clientX - lastX;
+    lastX = e.clientX;
+    onMove(dx);
+  }, { passive: true });
+
+  heroEl.addEventListener('touchstart', (e) => {
+    const t = e.touches && e.touches[0];
+    if (t) lastX = t.clientX;
+  }, { passive: true });
+
+  heroEl.addEventListener('touchmove', (e) => {
+    const t = e.touches && e.touches[0];
+    if (!t) return;
+    if (lastX === null) { lastX = t.clientX; return; }
+    const dx = t.clientX - lastX;
+    lastX = t.clientX;
+    onMove(dx);
+  }, { passive: true });
+}
+
+// minimal compatibility shims (kept so existing callers don't break)
+window.__setView = () => {};
+window.__charState = { reduced };
+})();
+</script>
+
+</body>
+</html>
